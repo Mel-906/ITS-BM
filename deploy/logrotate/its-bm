@@ -1,0 +1,13 @@
+/var/log/its-bm/*.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 its-bm its-bm
+    sharedscripts
+    postrotate
+        systemctl reload its-bm > /dev/null 2>&1 || true
+    endscript
+}

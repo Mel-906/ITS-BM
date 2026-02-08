@@ -1,0 +1,45 @@
+[Unit]
+Description=ITS Book Management System API
+Documentation=https://github.com/your-org/its-bm
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=its-bm
+Group=its-bm
+
+WorkingDirectory=/opt/its-bm/api
+EnvironmentFile=/etc/its-bm/.env
+ExecStart=/usr/bin/node dist/main.js
+Restart=on-failure
+RestartSec=10
+StandardOutput=append:/var/log/its-bm/api.log
+StandardError=append:/var/log/its-bm/api-error.log
+
+# Security settings
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+RestrictRealtime=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+
+# Allow write access to specific directories
+ReadWritePaths=/var/lib/its-bm /var/log/its-bm
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=4096
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,23 @@
+{
+  "name": "its-book-management",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ITS Book Management System - Monorepo",
+  "scripts": {
+    "dev:api": "pnpm --filter @its-bm/api dev",
+    "dev:api:mock": "pnpm --filter @its-bm/api dev:mock",
+    "dev:web": "pnpm --filter @its-bm/web dev",
+    "dev": "pnpm run --parallel dev:api dev:web",
+    "dev:mock": "pnpm --filter @its-bm/api dev:mock & pnpm --filter @its-bm/web dev & wait",
+    "build:api": "pnpm --filter @its-bm/api build",
+    "build:web": "pnpm --filter @its-bm/web build",
+    "build": "pnpm --filter @its-bm/shared build && pnpm --filter @its-bm/api build && pnpm --filter @its-bm/web build",
+    "test": "pnpm --filter @its-bm/api test && pnpm --filter @its-bm/web test",
+    "test:api": "pnpm --filter @its-bm/api test",
+    "test:web": "pnpm --filter @its-bm/web test"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}
