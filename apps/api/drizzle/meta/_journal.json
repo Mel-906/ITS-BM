@@ -1,0 +1,13 @@
+{
+  "version": "5",
+  "dialect": "pg",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1770520631436,
+      "tag": "0000_useful_cassandra_nova",
+      "breakpoints": true
+    }
+  ]
+}
