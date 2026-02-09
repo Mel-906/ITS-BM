@@ -94,7 +94,7 @@ export async function createCopy(
   const copyNumber = await getNextCopyNumber(bookId);
 
   // 所有者情報を設定（指定がなければ作成者を所有者にする）
-  const ownerDiscordId = data.ownerDiscordId ?? user.discordId;
+  const ownerDiscordId = data.ownerDiscordId ?? user.userId;
   const ownerDiscordUsername = data.ownerDiscordUsername ?? user.username;
 
   // 蔵書を挿入
@@ -112,7 +112,7 @@ export async function createCopy(
 
   // 監査ログに記録
   await insertAuditLog({
-    discordUserId: user.discordId,
+    discordUserId: user.userId,
     action: "CREATE_COPY",
     targetType: "book_copy",
     targetId: newCopy.id,
@@ -120,7 +120,7 @@ export async function createCopy(
       bookId,
       copyNumber,
       ownerDiscordId,
-      createdBy: user.discordId,
+      createdBy: user.userId,
     },
   });
 
@@ -147,7 +147,7 @@ export async function updateCopy(
   }
 
   // 権限チェック: 所有者本人または管理者のみ許可
-  if (!user.isAdmin && copy.ownerDiscordId !== user.discordId) {
+  if (!user.isAdmin && copy.ownerDiscordId !== user.userId) {
     throw ForbiddenError("この蔵書を更新する権限がありません");
   }
 
@@ -181,7 +181,7 @@ export async function updateCopy(
 
   // 監査ログに記録
   await insertAuditLog({
-    discordUserId: user.discordId,
+    discordUserId: user.userId,
     action: "UPDATE_COPY",
     targetType: "book_copy",
     targetId: id,
@@ -195,7 +195,7 @@ export async function updateCopy(
         isDonated: copy.isDonated,
       },
       newData: updateData,
-      updatedBy: user.discordId,
+      updatedBy: user.userId,
     },
   });
 
@@ -216,7 +216,7 @@ export async function deleteCopy(id: string, user: AuthUser): Promise<void> {
   }
 
   // 権限チェック: 所有者本人または管理者のみ許可
-  if (!user.isAdmin && copy.ownerDiscordId !== user.discordId) {
+  if (!user.isAdmin && copy.ownerDiscordId !== user.userId) {
     throw ForbiddenError("この蔵書を削除する権限がありません");
   }
 
@@ -225,7 +225,7 @@ export async function deleteCopy(id: string, user: AuthUser): Promise<void> {
 
   // 監査ログに記録
   await insertAuditLog({
-    discordUserId: user.discordId,
+    discordUserId: user.userId,
     action: "DELETE_COPY",
     targetType: "book_copy",
     targetId: id,
@@ -233,7 +233,7 @@ export async function deleteCopy(id: string, user: AuthUser): Promise<void> {
       bookId: copy.bookId,
       copyNumber: copy.copyNumber,
       ownerDiscordId: copy.ownerDiscordId,
-      deletedBy: user.discordId,
+      deletedBy: user.userId,
     },
   });
 }

@@ -3,6 +3,18 @@
  * DATABASE_URLが設定されていない場合に使用
  */
 
+export interface MockUser {
+  id: string;
+  coreMemberId: string;
+  email: string;
+  name: string;
+  passwordHash: string | null;
+  setupToken: string | null;
+  setupTokenExpiresAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface MockBook {
   id: string;
   isbn: string | null;
@@ -52,6 +64,7 @@ export interface MockLoan {
 
 // モックデータストア
 class MockDatabase {
+  users: MockUser[] = [];
   books: MockBook[] = [];
   copies: MockCopy[] = [];
   loans: MockLoan[] = [];
@@ -67,7 +80,55 @@ class MockDatabase {
     this.seed();
   }
 
+  reset() {
+    this.users = [];
+    this.books = [];
+    this.copies = [];
+    this.loans = [];
+    this.auditLogs = [];
+    this.idCounter = 1;
+    this.seed();
+  }
+
   seed() {
+    // 開発ユーザーをシード (bcryptjs hash of "password123")
+    const devPasswordHash = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
+    this.users = [
+      {
+        id: "dev-user-001",
+        coreMemberId: "core-member-001",
+        email: "dev@example.com",
+        name: "開発ユーザー",
+        passwordHash: devPasswordHash,
+        setupToken: null,
+        setupTokenExpiresAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "dev-user-002",
+        coreMemberId: "core-member-002",
+        email: "user@example.com",
+        name: "一般ユーザー",
+        passwordHash: devPasswordHash,
+        setupToken: null,
+        setupTokenExpiresAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "dev-user-003",
+        coreMemberId: "core-member-003",
+        email: "test@example.com",
+        name: "テストユーザー",
+        passwordHash: devPasswordHash,
+        setupToken: null,
+        setupTokenExpiresAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+
     // 初期書籍データ
     const mockBooks: Omit<MockBook, "id" | "createdAt" | "updatedAt" | "deletedAt">[] = [
       {
@@ -308,7 +369,7 @@ class MockDatabase {
       });
     }
 
-    console.log(`[MockDB] Seeded ${this.books.length} books, ${this.copies.length} copies, ${this.loans.length} loans`);
+    console.log(`[MockDB] Seeded ${this.users.length} users, ${this.books.length} books, ${this.copies.length} copies, ${this.loans.length} loans`);
   }
 }
 

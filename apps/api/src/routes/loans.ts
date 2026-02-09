@@ -121,11 +121,11 @@ loanRoutes.get("/loans/active", async (c) => {
 });
 
 /**
- * GET /api/users/:discordId/loans
+ * GET /api/users/:userId/loans
  * 特定ユーザーの貸出履歴
  */
-loanRoutes.get("/users/:discordId/loans", async (c) => {
-  const discordId = c.req.param("discordId");
+loanRoutes.get("/users/:userId/loans", async (c) => {
+  const userId = c.req.param("userId");
   const user = requireUser(c);
   const statusParam = c.req.query("status");
   const page = parseInt(c.req.query("page") ?? "1", 10);
@@ -133,7 +133,7 @@ loanRoutes.get("/users/:discordId/loans", async (c) => {
 
   // statusパラメータをUserLoansに渡す
   const status = statusParam as "active" | "returned" | undefined;
-  const result = await getUserLoans(discordId, { page, limit, status }, user);
+  const result = await getUserLoans(userId, { page, limit, status }, user);
 
   return c.json({
     items: result.items.map(formatLoanResponse),
@@ -147,13 +147,13 @@ loanRoutes.get("/users/:discordId/loans", async (c) => {
 });
 
 /**
- * GET /api/users/:discordId/copies
+ * GET /api/users/:userId/copies
  * 特定ユーザーが所有する蔵書一覧
  */
-loanRoutes.get("/users/:discordId/copies", async (c) => {
-  const discordId = c.req.param("discordId");
+loanRoutes.get("/users/:userId/copies", async (c) => {
+  const userId = c.req.param("userId");
 
-  const copies = await getCopiesByOwner(discordId);
+  const copies = await getCopiesByOwner(userId);
 
   return c.json({
     items: copies,
@@ -188,7 +188,7 @@ function formatLoanResponse(loan: {
     id: loan.id,
     copy_id: loan.copyId,
     borrower: {
-      discord_id: loan.discordUserId,
+      user_id: loan.discordUserId,
       username: loan.discordUsername,
     },
     borrowed_at: loan.borrowedAt?.toISOString() ?? null,

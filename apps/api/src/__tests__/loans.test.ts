@@ -228,7 +228,7 @@ describe("貸出 API", () => {
         expect(item.book).toBeDefined();
         expect(item.book.title).toBeDefined();
         expect(item.borrower).toBeDefined();
-        expect(item.borrower.discord_id).toBeDefined();
+        expect(item.borrower.user_id).toBeDefined();
       }
     });
   });

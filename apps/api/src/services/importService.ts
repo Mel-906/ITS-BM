@@ -216,7 +216,7 @@ async function processRow(
         pageCount: openBdBook.pageCount ?? null,
         language: "ja",
         tags: [],
-        registeredByDiscordId: user.discordId,
+        registeredByDiscordId: user.userId,
         registeredByUsername: user.username,
       });
 
@@ -240,7 +240,7 @@ async function processRow(
       condition: row.condition || null,
       notes: row.notes || null,
       status: "available",
-      ownerDiscordId: user.discordId,
+      ownerDiscordId: user.userId,
       ownerDiscordUsername: user.username,
       isDonated,
     });
@@ -285,7 +285,7 @@ async function processRow(
         publishedDate: openBdBook.publishedDate,
         description: openBdBook.description,
         pageCount: openBdBook.pageCount,
-        registeredByDiscordId: user.discordId,
+        registeredByDiscordId: user.userId,
         registeredByUsername: user.username,
       })
       .returning({ id: books.id });
@@ -328,7 +328,7 @@ async function processRow(
     condition: row.condition || null,
     notes: row.notes || null,
     isDonated,
-    ownerDiscordId: user.discordId,
+    ownerDiscordId: user.userId,
     ownerDiscordUsername: user.username,
   });
 

@@ -14,6 +14,30 @@ import {
 import { relations, sql } from "drizzle-orm";
 
 // ============================================================================
+// Users Table
+// ============================================================================
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    coreMemberId: varchar("core_member_id", { length: 100 }).notNull().unique(),
+    email: varchar("email", { length: 255 }).notNull().unique(),
+    name: varchar("name", { length: 255 }).notNull(),
+    passwordHash: varchar("password_hash", { length: 255 }),
+    setupToken: varchar("setup_token", { length: 255 }),
+    setupTokenExpiresAt: timestamp("setup_token_expires_at"),
+    createdAt: timestamp("created_at").default(sql`NOW()`),
+    updatedAt: timestamp("updated_at").default(sql`NOW()`),
+  },
+  (table) => ({
+    coreMemberIdIdx: uniqueIndex("users_core_member_id_idx").on(table.coreMemberId),
+    emailIdx: uniqueIndex("users_email_idx").on(table.email),
+  })
+);
+
+// ============================================================================
 // Books Table
 // ============================================================================
 export const books = pgTable(
@@ -157,6 +181,9 @@ export const loansRelations = relations(loans, ({ one }) => ({
 // ============================================================================
 // Type Exports
 // ============================================================================
+export type DbUser = typeof users.$inferSelect;
+export type NewDbUser = typeof users.$inferInsert;
+
 export type Book = typeof books.$inferSelect;
 export type NewBook = typeof books.$inferInsert;
 

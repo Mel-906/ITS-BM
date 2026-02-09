@@ -21,7 +21,7 @@ statsRoutes.use("*", auth);
  */
 statsRoutes.get("/stats/loans/me", async (c) => {
   const user = requireUser(c);
-  const stats = await getUserLoanStats(user.discordId);
+  const stats = await getUserLoanStats(user.userId);
   return c.json({ data: stats });
 });
 

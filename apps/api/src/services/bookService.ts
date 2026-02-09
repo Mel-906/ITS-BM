@@ -146,7 +146,7 @@ export async function createBook(
 
       // 監査ログ
       await bookRepo.insertAuditLog({
-        discordUserId: user.discordId,
+        discordUserId: user.userId,
         action: "BOOK_COPY_ADDED",
         targetType: "book",
         targetId: existingBook.id,
@@ -180,7 +180,7 @@ export async function createBook(
     pageCount: data.pageCount,
     language: data.language ?? "ja",
     tags: data.tags,
-    registeredByDiscordId: user.discordId,
+    registeredByDiscordId: user.userId,
     registeredByUsername: user.username,
   };
 
@@ -196,7 +196,7 @@ export async function createBook(
 
   // 監査ログ
   await bookRepo.insertAuditLog({
-    discordUserId: user.discordId,
+    discordUserId: user.userId,
     action: "BOOK_CREATED",
     targetType: "book",
     targetId: book.id,
@@ -227,7 +227,7 @@ async function addCopiesToBook(
     condition: copy.condition,
     notes: copy.notes,
     status: "available",
-    ownerDiscordId: copy.ownerDiscordId ?? user.discordId,
+    ownerDiscordId: copy.ownerDiscordId ?? user.userId,
     ownerDiscordUsername: copy.ownerDiscordUsername ?? user.username,
     isDonated: copy.isDonated ?? false,
   }));
@@ -251,7 +251,7 @@ export async function updateBook(
   }
 
   // 権限チェック
-  if (!user.isAdmin && book.registeredByDiscordId !== user.discordId) {
+  if (!user.isAdmin && book.registeredByDiscordId !== user.userId) {
     throw ForbiddenError("この書籍を編集する権限がありません");
   }
 
@@ -283,7 +283,7 @@ export async function updateBook(
 
   // 監査ログ
   await bookRepo.insertAuditLog({
-    discordUserId: user.discordId,
+    discordUserId: user.userId,
     action: "BOOK_UPDATED",
     targetType: "book",
     targetId: id,
@@ -308,7 +308,7 @@ export async function deleteBook(id: string, user: AuthUser): Promise<void> {
   }
 
   // 権限チェック
-  if (!user.isAdmin && book.registeredByDiscordId !== user.discordId) {
+  if (!user.isAdmin && book.registeredByDiscordId !== user.userId) {
     throw ForbiddenError("この書籍を削除する権限がありません");
   }
 
@@ -316,7 +316,7 @@ export async function deleteBook(id: string, user: AuthUser): Promise<void> {
 
   // 監査ログ
   await bookRepo.insertAuditLog({
-    discordUserId: user.discordId,
+    discordUserId: user.userId,
     action: "BOOK_DELETED",
     targetType: "book",
     targetId: id,

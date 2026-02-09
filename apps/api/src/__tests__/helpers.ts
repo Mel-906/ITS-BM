@@ -55,8 +55,8 @@ export function createApp(): Hono {
 
 /**
  * API Key 認証ヘッダーを生成
- * @param userId - Discord ユーザーID
- * @param username - Discord ユーザー名
+ * @param userId - ユーザーID
+ * @param username - ユーザー名
  * @returns ヘッダーオブジェクト
  */
 export function authHeaders(
@@ -65,8 +65,8 @@ export function authHeaders(
 ): Record<string, string> {
   return {
     "X-API-Key": "test-api-key",
-    "X-Discord-User-Id": userId,
-    "X-Discord-Username": username,
+    "X-User-Id": userId,
+    "X-Username": username,
   };
 }
 

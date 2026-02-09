@@ -106,7 +106,7 @@ export async function borrowBook(
     // モックモードではトランザクションなしで実行
     const newLoan = await insertLoan({
       copyId,
-      discordUserId: user.discordId,
+      discordUserId: user.userId,
       discordUsername: user.username,
       dueDate: dueDateStr,
       notes: data.notes,
@@ -115,7 +115,7 @@ export async function borrowBook(
     await updateCopyStatus(copyId, "borrowed");
 
     await insertAuditLog({
-      discordUserId: user.discordId,
+      discordUserId: user.userId,
       action: "borrow",
       targetType: "loan",
       targetId: newLoan.id,
@@ -141,7 +141,7 @@ export async function borrowBook(
     // 貸出レコードを作成
     const newLoan = await insertLoan({
       copyId,
-      discordUserId: user.discordId,
+      discordUserId: user.userId,
       discordUsername: user.username,
       dueDate: dueDateStr,
       notes: data.notes,
@@ -152,7 +152,7 @@ export async function borrowBook(
 
     // 監査ログを記録
     await insertAuditLog({
-      discordUserId: user.discordId,
+      discordUserId: user.userId,
       action: "borrow",
       targetType: "loan",
       targetId: newLoan.id,
@@ -190,7 +190,7 @@ export async function returnBook(
   }
 
   // 権限チェック：本人または管理者のみ返却可能
-  if (activeLoan.discordUserId !== user.discordId && !user.isAdmin) {
+  if (activeLoan.discordUserId !== user.userId && !user.isAdmin) {
     throw ForbiddenError("この本を返却する権限がありません");
   }
 
@@ -202,7 +202,7 @@ export async function returnBook(
     await updateLoan(activeLoan.id, { returnedAt: now });
     await updateCopyStatus(copyId, "available");
     await insertAuditLog({
-      discordUserId: user.discordId,
+      discordUserId: user.userId,
       action: "return",
       targetType: "loan",
       targetId: activeLoan.id,
@@ -212,7 +212,7 @@ export async function returnBook(
         bookTitle: activeLoan.copy.book.title,
         copyNumber: activeLoan.copy.copyNumber,
         borrowedBy: activeLoan.discordUserId,
-        returnedBy: user.discordId,
+        returnedBy: user.userId,
       },
     });
   } else {
@@ -228,7 +228,7 @@ export async function returnBook(
 
       // 監査ログを記録
       await insertAuditLog({
-        discordUserId: user.discordId,
+        discordUserId: user.userId,
         action: "return",
         targetType: "loan",
         targetId: activeLoan.id,
@@ -238,7 +238,7 @@ export async function returnBook(
           bookTitle: activeLoan.copy.book.title,
           copyNumber: activeLoan.copy.copyNumber,
           borrowedBy: activeLoan.discordUserId,
-          returnedBy: user.discordId,
+          returnedBy: user.userId,
         },
       });
     });
@@ -291,12 +291,12 @@ export async function getActiveLoans(): Promise<LoanWithBook[]> {
  * 特定ユーザーの貸出履歴を取得
  */
 export async function getUserLoans(
-  discordId: string,
+  userId: string,
   params: PaginationParams,
   requestingUser: AuthUser
 ): Promise<PaginatedLoans> {
   // 権限チェック：本人または管理者のみ閲覧可能
-  if (discordId !== requestingUser.discordId && !requestingUser.isAdmin) {
+  if (userId !== requestingUser.userId && !requestingUser.isAdmin) {
     throw ForbiddenError("このユーザーの貸出履歴を閲覧する権限がありません");
   }
 
@@ -306,7 +306,7 @@ export async function getUserLoans(
   const status = params.status;
 
   const findParams: FindLoansParams = {
-    discordUserId: discordId,
+    discordUserId: userId,
     status,
     limit,
     offset,
@@ -314,7 +314,7 @@ export async function getUserLoans(
 
   const [items, total] = await Promise.all([
     findLoans(findParams),
-    countLoans({ discordUserId: discordId, status }),
+    countLoans({ discordUserId: userId, status }),
   ]);
 
   return {

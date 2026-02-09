@@ -15,7 +15,7 @@ describe("認証ミドルウェア", () => {
     const res = await app.request("/api/books", {
       headers: {
         "X-API-Key": "invalid-key",
-        "X-Discord-User-Id": "user-001",
+        "X-User-Id": "user-001",
       },
     });
     expect(res.status).toBe(401);
@@ -23,7 +23,7 @@ describe("認証ミドルウェア", () => {
     expect(body.error.code).toBe("UNAUTHORIZED");
   });
 
-  it("API Key はあるが Discord ID がないと 400 を返す", async () => {
+  it("API Key はあるが User ID がないと 400 を返す", async () => {
     const app = createApp();
     const res = await app.request("/api/books", {
       headers: {

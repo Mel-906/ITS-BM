@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createApp, authHeaders, adminHeaders } from "./helpers";
 
 describe("ユーザー API", () => {
-  describe("GET /api/users/:discordId/loans - ユーザー貸出履歴", () => {
+  describe("GET /api/users/:userId/loans - ユーザー貸出履歴", () => {
     it("自分の貸出履歴を取得できる", async () => {
       const app = createApp();
       // シードデータで貸出履歴がある dev-user-001
@@ -51,7 +51,7 @@ describe("ユーザー API", () => {
     });
   });
 
-  describe("GET /api/users/:discordId/copies - ユーザー所有蔵書", () => {
+  describe("GET /api/users/:userId/copies - ユーザー所有蔵書", () => {
     it("ユーザーの所有蔵書一覧を取得できる", async () => {
       const app = createApp();
       // シードデータで蔵書を登録している dev-user-001

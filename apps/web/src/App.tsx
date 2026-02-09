@@ -15,12 +15,14 @@ import { BookEdit } from './pages/BookEdit';
 import { MyPage } from './pages/MyPage';
 import { Import } from './pages/Import';
 import { Stats } from './pages/Stats';
+import { SetupPassword } from './pages/SetupPassword';
 
 function App() {
   return (
     <Routes>
       {/* 公開ルート */}
       <Route path="/login" element={<Login />} />
+      <Route path="/setup-password" element={<SetupPassword />} />
 
       {/* 認証必須ルート */}
       <Route element={<ProtectedRoute />}>

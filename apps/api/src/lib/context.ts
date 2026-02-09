@@ -5,9 +5,9 @@ import { UnauthorizedError } from "./errors";
  * 認証済みユーザー情報の型
  */
 export interface AuthUser {
-  discordId: string;
-  username: string | null;
-  roles: string[];
+  userId: string;
+  email: string;
+  username: string;
   isAdmin: boolean;
 }
 

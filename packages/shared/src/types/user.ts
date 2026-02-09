@@ -2,11 +2,11 @@
  * User エンティティ
  */
 export interface User {
-  discordId: string;
+  userId: string;
+  email: string;
   username: string;
-  avatar: string | null;
-  roles: string[];
   isAdmin: boolean;
+  needsPasswordSetup?: boolean;
 }
 
 /**

@@ -1,25 +1,23 @@
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { signToken, verifyToken, type JwtPayload } from "../lib/jwt.js";
-import {
-  getAuthorizationUrl,
-  getAccessToken,
-  getUser,
-  getGuildMemberRoles,
-  DiscordApiError,
-} from "../lib/discord.js";
+import { hashPassword, verifyPassword } from "../lib/password.js";
+import { getMemberByDiscordId } from "../lib/core.js";
+import { isAdmin } from "../lib/admin.js";
+import { isMockMode } from "../db/index.js";
+import { mockDb } from "../db/mock.js";
+import { ValidationError, NotFoundError, UnauthorizedError } from "../lib/errors.js";
+import { apiKeyAuth } from "../middleware/auth.js";
+import crypto from "crypto";
 
 /**
  * 認証関連ルート
- * Discord OAuth2 認証フロー
+ * Email/Password 認証 + API Key 経由の登録
  */
 const authRoutes = new Hono();
 
 // Cookie name for the JWT token
 const AUTH_COOKIE_NAME = "its-bm-auth";
-
-// Admin role ID from environment variable (optional)
-const ADMIN_ROLE_ID = process.env.ADMIN_ROLE_ID;
 
 /**
  * Helper to determine if we're in production environment
@@ -64,117 +62,181 @@ function parseExpiresIn(expiresIn: string): number {
 }
 
 /**
- * GET /auth/discord
- * Initiates Discord OAuth2 flow by redirecting to Discord's authorization page
+ * Helper to set auth cookie and return JWT
  */
-authRoutes.get("/discord", (c) => {
-  try {
-    const authUrl = getAuthorizationUrl();
-    return c.redirect(authUrl);
-  } catch (error) {
-    console.error("Failed to generate authorization URL:", error);
-    return c.json(
-      {
-        error: "Configuration error",
-        message: "Discord OAuth is not properly configured",
-      },
-      500
-    );
+function setAuthCookie(c: any, payload: JwtPayload): string {
+  const token = signToken(payload);
+  const expiresIn = process.env.JWT_EXPIRES_IN || "7d";
+  const maxAge = parseExpiresIn(expiresIn);
+
+  setCookie(c, AUTH_COOKIE_NAME, token, {
+    path: "/",
+    httpOnly: true,
+    secure: isProduction(),
+    sameSite: "Lax",
+    maxAge,
+  });
+
+  return token;
+}
+
+/**
+ * POST /auth/register
+ * ユーザー登録（API Key認証のみ — Discord Bot から呼ばれる）
+ * Body: { discordId: string }
+ */
+authRoutes.post("/register", apiKeyAuth, async (c) => {
+  const body = await c.req.json();
+  const { discordId } = body;
+
+  if (!discordId) {
+    throw ValidationError("discordId は必須です");
   }
+
+  // Core でメンバー確認
+  const member = await getMemberByDiscordId(discordId);
+  if (!member) {
+    throw NotFoundError("組織メンバーが見つかりません");
+  }
+
+  if (isMockMode) {
+    // モックモード: mockDb.users に追加
+    const existing = mockDb.users.find((u) => u.coreMemberId === member.id);
+    if (existing) {
+      throw ValidationError("このユーザーは既に登録されています");
+    }
+
+    const setupToken = crypto.randomUUID();
+    const setupTokenExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    const newUser = {
+      id: mockDb.generateId(),
+      coreMemberId: member.id,
+      email: member.email,
+      name: member.name,
+      passwordHash: null,
+      setupToken,
+      setupTokenExpiresAt,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    mockDb.users.push(newUser);
+
+    const setupUrl = `${getFrontendUrl()}/setup-password?token=${setupToken}`;
+    return c.json({ setupUrl, userId: newUser.id });
+  }
+
+  // 本番モード: DB に挿入
+  // TODO: Drizzle insert
+  throw new Error("Production register not implemented");
 });
 
 /**
- * GET /auth/discord/callback
- * Handles the OAuth2 callback from Discord
- * - Exchanges code for access token
- * - Fetches user information
- * - Fetches guild roles (if GUILD_ID is configured)
- * - Creates JWT and sets it as a cookie
- * - Redirects to frontend
+ * POST /auth/setup-password
+ * パスワード設定（setupToken で認証）
+ * Body: { token: string, password: string }
  */
-authRoutes.get("/discord/callback", async (c) => {
-  const code = c.req.query("code");
-  const errorParam = c.req.query("error");
-  const errorDescription = c.req.query("error_description");
+authRoutes.post("/setup-password", async (c) => {
+  const body = await c.req.json();
+  const { token, password } = body;
 
-  // Handle OAuth errors from Discord
-  if (errorParam) {
-    console.error("Discord OAuth error:", errorParam, errorDescription);
-    return c.redirect(
-      `${getFrontendUrl()}/login?error=${encodeURIComponent(errorParam)}`
-    );
+  if (!token || !password) {
+    throw ValidationError("token と password は必須です");
   }
 
-  // Validate code parameter
-  if (!code) {
-    return c.redirect(
-      `${getFrontendUrl()}/login?error=${encodeURIComponent("missing_code")}`
-    );
+  if (password.length < 8) {
+    throw ValidationError("パスワードは8文字以上である必要があります");
   }
 
-  try {
-    // Exchange authorization code for access token
-    const accessToken = await getAccessToken(code);
-
-    // Get user information
-    const discordUser = await getUser(accessToken);
-
-    // Try to get guild member roles if GUILD_ID is configured
-    let roles: string[] = [];
-    const guildId = process.env.GUILD_ID;
-
-    if (guildId) {
-      try {
-        roles = await getGuildMemberRoles(accessToken, guildId);
-      } catch (error) {
-        // Log but don't fail authentication if role fetch fails
-        console.warn("Failed to fetch guild member roles:", error);
-      }
+  if (isMockMode) {
+    const user = mockDb.users.find((u) => u.setupToken === token);
+    if (!user) {
+      throw NotFoundError("無効なトークンです");
+    }
+    if (user.setupTokenExpiresAt && user.setupTokenExpiresAt < new Date()) {
+      throw ValidationError("トークンの有効期限が切れています");
     }
 
-    // Determine if user is admin based on roles
-    const isAdmin = ADMIN_ROLE_ID ? roles.includes(ADMIN_ROLE_ID) : false;
+    user.passwordHash = await hashPassword(password);
+    user.setupToken = null;
+    user.setupTokenExpiresAt = null;
+    user.updatedAt = new Date();
 
-    // Create JWT payload
+    // JWT 発行してログイン状態に
     const payload: JwtPayload = {
-      discordId: discordUser.id,
-      username: discordUser.global_name || discordUser.username,
-      avatar: discordUser.avatar,
-      roles,
-      isAdmin,
+      userId: user.id,
+      email: user.email,
+      username: user.name,
+      isAdmin: isAdmin(user.id),
     };
 
-    // Sign the JWT
-    const token = signToken(payload);
+    setAuthCookie(c, payload);
 
-    // Calculate cookie max age from JWT_EXPIRES_IN
-    const expiresIn = process.env.JWT_EXPIRES_IN || "7d";
-    const maxAge = parseExpiresIn(expiresIn);
-
-    // Set the authentication cookie
-    setCookie(c, AUTH_COOKIE_NAME, token, {
-      path: "/",
-      httpOnly: true,
-      secure: isProduction(),
-      sameSite: "Lax",
-      maxAge,
+    return c.json({
+      success: true,
+      user: {
+        userId: user.id,
+        email: user.email,
+        username: user.name,
+        isAdmin: payload.isAdmin,
+      },
     });
+  }
 
-    // Redirect to frontend
-    return c.redirect(getFrontendUrl());
-  } catch (error) {
-    console.error("OAuth callback error:", error);
+  // 本番モード: DB 操作
+  throw new Error("Production setup-password not implemented");
+});
 
-    if (error instanceof DiscordApiError) {
-      return c.redirect(
-        `${getFrontendUrl()}/login?error=${encodeURIComponent("discord_api_error")}`
-      );
+/**
+ * POST /auth/login
+ * メール + パスワードでログイン
+ * Body: { email: string, password: string }
+ */
+authRoutes.post("/login", async (c) => {
+  const body = await c.req.json();
+  const { email, password } = body;
+
+  if (!email || !password) {
+    throw ValidationError("email と password は必須です");
+  }
+
+  if (isMockMode) {
+    const user = mockDb.users.find((u) => u.email === email);
+    if (!user) {
+      throw UnauthorizedError("メールアドレスまたはパスワードが正しくありません");
     }
 
-    return c.redirect(
-      `${getFrontendUrl()}/login?error=${encodeURIComponent("authentication_failed")}`
-    );
+    if (!user.passwordHash) {
+      throw ValidationError("パスワードが設定されていません。パスワード設定リンクを使用してください。");
+    }
+
+    const valid = await verifyPassword(password, user.passwordHash);
+    if (!valid) {
+      throw UnauthorizedError("メールアドレスまたはパスワードが正しくありません");
+    }
+
+    const payload: JwtPayload = {
+      userId: user.id,
+      email: user.email,
+      username: user.name,
+      isAdmin: isAdmin(user.id),
+    };
+
+    setAuthCookie(c, payload);
+
+    return c.json({
+      success: true,
+      user: {
+        userId: user.id,
+        email: user.email,
+        username: user.name,
+        isAdmin: payload.isAdmin,
+      },
+    });
   }
+
+  // 本番モード: DB 操作
+  throw new Error("Production login not implemented");
 });
 
 /**
@@ -214,13 +276,9 @@ authRoutes.get("/me", (c) => {
 
   return c.json({
     user: {
-      discordId: payload.discordId,
+      userId: payload.userId,
+      email: payload.email,
       username: payload.username,
-      avatar: payload.avatar,
-      avatarUrl: payload.avatar
-        ? `https://cdn.discordapp.com/avatars/${payload.discordId}/${payload.avatar}.png`
-        : null,
-      roles: payload.roles,
       isAdmin: payload.isAdmin,
     },
   });

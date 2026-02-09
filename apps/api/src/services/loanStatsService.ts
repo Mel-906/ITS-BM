@@ -167,9 +167,9 @@ function getAllLoanStatsMock(): AllLoanStats {
 /**
  * ユーザー別貸出統計を取得
  */
-export async function getUserLoanStats(discordUserId: string): Promise<UserLoanStats> {
+export async function getUserLoanStats(userId: string): Promise<UserLoanStats> {
   if (isMockMode) {
-    return getUserLoanStatsMock(discordUserId);
+    return getUserLoanStatsMock(userId);
   }
 
   // カテゴリ別貸出回数

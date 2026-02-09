@@ -4,10 +4,9 @@ import jwt from "jsonwebtoken";
  * JWT Payload interface for user authentication
  */
 export interface JwtPayload {
-  discordId: string;
+  userId: string;
+  email: string;
   username: string;
-  avatar: string | null;
-  roles: string[];
   isAdmin: boolean;
 }
 
@@ -61,10 +60,9 @@ export function verifyToken(token: string): JwtPayload | null {
 
     // Return only the user payload fields
     return {
-      discordId: decoded.discordId,
+      userId: decoded.userId,
+      email: decoded.email,
       username: decoded.username,
-      avatar: decoded.avatar,
-      roles: decoded.roles,
       isAdmin: decoded.isAdmin,
     };
   } catch (error) {

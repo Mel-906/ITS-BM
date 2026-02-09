@@ -6,7 +6,7 @@ import { setUser, type AuthUser } from "../lib/context";
 
 /**
  * API Key 認証ミドルウェア（Discord Bot用）
- * X-API-Key ヘッダーで認証し、Discord ユーザー情報をコンテキストに設定
+ * X-API-Key ヘッダーで認証し、ユーザー情報をコンテキストに設定
  */
 export const apiKeyAuth = createMiddleware(async (c, next) => {
   const apiKey = c.req.header("X-API-Key");
@@ -18,18 +18,16 @@ export const apiKeyAuth = createMiddleware(async (c, next) => {
     );
   }
 
-  // Discord ユーザー情報をヘッダーから取得
-  const discordId = c.req.header("X-Discord-User-Id");
-  const username = c.req.header("X-Discord-Username") ?? null;
-  const rolesHeader = c.req.header("X-Discord-Roles");
-  const roles = rolesHeader ? rolesHeader.split(",") : [];
+  // ユーザー情報をヘッダーから取得
+  const userId = c.req.header("X-User-Id");
+  const username = c.req.header("X-Username") ?? "";
 
-  if (!discordId) {
+  if (!userId) {
     return c.json(
       {
         error: {
           code: "BAD_REQUEST",
-          message: "X-Discord-User-Id ヘッダーが必要です",
+          message: "X-User-Id ヘッダーが必要です",
         },
       },
       400
@@ -37,10 +35,10 @@ export const apiKeyAuth = createMiddleware(async (c, next) => {
   }
 
   const user: AuthUser = {
-    discordId,
+    userId,
+    email: "",
     username,
-    roles,
-    isAdmin: isAdmin(discordId, roles),
+    isAdmin: isAdmin(userId),
   };
 
   setUser(c, user);
@@ -82,13 +80,10 @@ export const jwtAuth = createMiddleware(async (c, next) => {
     const payload = await verify(token, jwtSecret);
 
     const user: AuthUser = {
-      discordId: payload.discordId as string,
-      username: (payload.username as string) ?? null,
-      roles: (payload.roles as string[]) ?? [],
-      isAdmin: isAdmin(
-        payload.discordId as string,
-        (payload.roles as string[]) ?? []
-      ),
+      userId: payload.userId as string,
+      email: (payload.email as string) ?? "",
+      username: (payload.username as string) ?? "",
+      isAdmin: isAdmin(payload.userId as string),
     };
 
     setUser(c, user);
@@ -118,17 +113,15 @@ export const auth = createMiddleware(async (c, next) => {
       );
     }
 
-    const discordId = c.req.header("X-Discord-User-Id");
-    const username = c.req.header("X-Discord-Username") ?? null;
-    const rolesHeader = c.req.header("X-Discord-Roles");
-    const roles = rolesHeader ? rolesHeader.split(",") : [];
+    const userId = c.req.header("X-User-Id");
+    const username = c.req.header("X-Username") ?? "";
 
-    if (!discordId) {
+    if (!userId) {
       return c.json(
         {
           error: {
             code: "BAD_REQUEST",
-            message: "X-Discord-User-Id ヘッダーが必要です",
+            message: "X-User-Id ヘッダーが必要です",
           },
         },
         400
@@ -136,10 +129,10 @@ export const auth = createMiddleware(async (c, next) => {
     }
 
     const user: AuthUser = {
-      discordId,
+      userId,
+      email: "",
       username,
-      roles,
-      isAdmin: isAdmin(discordId, roles),
+      isAdmin: isAdmin(userId),
     };
 
     setUser(c, user);
@@ -175,13 +168,10 @@ export const auth = createMiddleware(async (c, next) => {
     const payload = await verify(token, jwtSecret);
 
     const user: AuthUser = {
-      discordId: payload.discordId as string,
-      username: (payload.username as string) ?? null,
-      roles: (payload.roles as string[]) ?? [],
-      isAdmin: isAdmin(
-        payload.discordId as string,
-        (payload.roles as string[]) ?? []
-      ),
+      userId: payload.userId as string,
+      email: (payload.email as string) ?? "",
+      username: (payload.username as string) ?? "",
+      isAdmin: isAdmin(payload.userId as string),
     };
 
     setUser(c, user);

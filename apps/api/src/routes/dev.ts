@@ -13,7 +13,7 @@ const isDev = process.env.NODE_ENV !== "production";
 
 /**
  * GET /auth/dev/login
- * 開発用ログイン - Discord認証をバイパス
+ * 開発用ログイン - 認証をバイパス
  */
 devRoutes.get("/auth/dev/login", async (c) => {
   if (!isDev) {
@@ -22,10 +22,9 @@ devRoutes.get("/auth/dev/login", async (c) => {
 
   // 開発用ユーザー情報
   const devUser = {
-    discordId: "dev-user-001",
+    userId: "dev-user-001",
+    email: "dev@example.com",
     username: "開発ユーザー",
-    avatar: null,
-    roles: ["Developer"],
     isAdmin: true,
   };
 
@@ -74,10 +73,10 @@ devRoutes.post("/auth/dev/switch/:userId", async (c) => {
 
   const userId = c.req.param("userId");
 
-  const userMap: Record<string, { username: string; isAdmin: boolean; roles: string[]; avatar: string | null }> = {
-    "dev-user-001": { username: "開発ユーザー", isAdmin: true, roles: ["Developer", "Admin"], avatar: null },
-    "dev-user-002": { username: "一般ユーザー", isAdmin: false, roles: ["Member"], avatar: null },
-    "dev-user-003": { username: "テストユーザー", isAdmin: false, roles: ["Member"], avatar: null },
+  const userMap: Record<string, { email: string; username: string; isAdmin: boolean }> = {
+    "dev-user-001": { email: "dev@example.com", username: "開発ユーザー", isAdmin: true },
+    "dev-user-002": { email: "user@example.com", username: "一般ユーザー", isAdmin: false },
+    "dev-user-003": { email: "test@example.com", username: "テストユーザー", isAdmin: false },
   };
 
   const user = userMap[userId];
@@ -86,10 +85,9 @@ devRoutes.post("/auth/dev/switch/:userId", async (c) => {
   }
 
   const token = signToken({
-    discordId: userId,
+    userId,
+    email: user.email,
     username: user.username,
-    avatar: user.avatar,
-    roles: user.roles,
     isAdmin: user.isAdmin,
   });
 
@@ -101,7 +99,7 @@ devRoutes.post("/auth/dev/switch/:userId", async (c) => {
     maxAge: 60 * 60 * 24 * 7,
   });
 
-  return c.json({ success: true, user: { discordId: userId, ...user } });
+  return c.json({ success: true, user: { userId, ...user } });
 });
 
 export default devRoutes;
